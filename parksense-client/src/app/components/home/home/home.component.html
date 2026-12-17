@@ -1,0 +1,27 @@
+<app-hero-ribbon />
+
+<section class="block split rev" data-motion="split">
+  <div class="shot-frame">
+    <img class="shot" src="img/lock.jpg" alt="Parking operations overview" width="840" height="528" loading="lazy" decoding="async">
+  </div>
+  <div class="copy">
+    <h2 class="sec">Billing stays clear and easy to review.</h2>
+    <p>Each vehicle checkout creates a bill with its parked time, hourly rate, overtime and total.</p>
+    <a mat-stroked-button routerLink="/agency/login">Manage a parking lot</a>
+  </div>
+</section>
+
+<section class="block cta" data-motion="cta">
+  <h2 class="title"><span class="cta-mask"><span>Run your lot with sense.</span></span></h2>
+  <div class="buttons">
+    <a mat-flat-button routerLink="/agency/signup">Register your agency</a>
+    <a mat-stroked-button routerLink="/agency/login">Agency login</a>
+    <a mat-stroked-button routerLink="/user/login">User login</a>
+  </div>
+</section>
+
+<footer class="foot" data-motion="foot">
+  <app-logo />
+  <nav aria-label="Footer"><a routerLink="/user/login">User login</a><s>/</s><a routerLink="/agency/login">Agency login</a></nav>
+  <span class="copy-r">PARKSENSE 2026</span>
+</footer>

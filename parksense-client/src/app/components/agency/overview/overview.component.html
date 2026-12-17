@@ -1,0 +1,22 @@
+<h1 class="page-title" style="margin-bottom: 18px;">{{ auth.session()?.name }}</h1>
+<div class="stats">
+  <div class="panel stat"><span class="l">Parked now</span><div class="v">{{ s().parked }}</div></div>
+  <div class="panel stat"><span class="l">Free slots</span><div class="v">{{ s().free }}</div></div>
+  <div class="panel stat"><span class="l">Revenue</span><div class="v">{{ s().paid | inr }}</div></div>
+  <div class="panel stat"><span class="l">Unpaid bills</span><div class="v">{{ s().due }}</div></div>
+</div>
+<div class="cols" style="grid-template-columns: 1.3fr 1fr">
+  <section class="panel occ">
+    <h2>Occupancy</h2>
+    @for (o of s().occ; track o.kind) {
+      <div><div class="h"><span>{{ o.kind }}</span><span class="muted">{{ o.used }} / {{ o.total }}</span></div>
+        <mat-progress-bar mode="determinate" [value]="o.total ? (o.used / o.total) * 100 : 0" /></div>
+    }
+  </section>
+  <section class="panel">
+    <h2>Top 5 frequent vehicles</h2>
+    @if (s().top.length) { <ul class="top">@for (t of s().top; track t.item) { <li><span class="mono">{{ t.item }}</span><span class="muted">{{ t.count }} visit{{ t.count > 1 ? 's' : '' }}</span></li> }</ul> }
+    @else { <p class="muted">No visits yet.</p> }
+  </section>
+</div>
+<div class="quick"><a mat-flat-button routerLink="/agency/vehicles">Enter a vehicle</a><a mat-stroked-button routerLink="/agency/billing">Open billing</a></div>

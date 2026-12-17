@@ -1,0 +1,40 @@
+<h1 class="page-title" style="margin-bottom: 18px;">Pricing</h1>
+<div class="cols" style="grid-template-columns: 1.2fr 1fr;">
+  <form class="panel" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h3>Rate per hour (₹)</h3>
+    <div class="three">
+      @for (k of kinds; track k) {
+      <mat-form-field appearance="outline"><mat-label>{{ k | kindLabel }}</mat-label><input matInput type="number"
+          min="0" [formControlName]="k">
+        @if (form.get(k)?.invalid) { <mat-error>Enter 0 or more.</mat-error> }</mat-form-field>
+      }
+    </div>
+    <h3>Overtime</h3>
+    <div class="two">
+      <mat-form-field appearance="outline"><mat-label>Limit (hours)</mat-label><input matInput type="number" min="0"
+          formControlName="otLimit"><mat-hint>0 turns overtime off.</mat-hint></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Extra charge per hour (₹)</mat-label><input matInput type="number"
+          min="0" formControlName="otCharge"></mat-form-field>
+    </div>
+    <div class="save"><button mat-flat-button type="submit" [disabled]="form.pristine || form.invalid">Save
+        pricing</button>@if (form.dirty) { <span>You have unsaved changes.</span> }</div>
+  </form>
+  <section class="panel calc">
+    <h2>Try a stay</h2>
+    <p class="muted small">Uses the values in the form, so you can preview before saving.</p>
+    <mat-button-toggle-group [value]="kind()" (change)="kind.set($event.value)" aria-label="Vehicle type"
+      hideSingleSelectionIndicator>
+      @for (k of kinds; track k) { <mat-button-toggle [value]="k" [attr.aria-label]="k | kindLabel"><mat-icon>{{ k |
+          kindIcon }}</mat-icon></mat-button-toggle> }
+    </mat-button-toggle-group>
+    <div class="hrs"><mat-slider min="0.5" max="14" step="0.5" discrete><input matSliderThumb [value]="hours()"
+          (valueChange)="hours.set($event)" aria-label="Hours parked"></mat-slider><output>{{ hours() }} h</output>
+    </div>
+    <div class="lines">
+      <div><span>Billed hours</span><span>{{ b().billedHours }} h</span></div>
+      <div><span>{{ b().billedHours }} h × {{ b().rate | inr }}</span><span>{{ b().base | inr }}</span></div>
+      <div><span>Overtime ({{ b().overtimeHours }} h)</span><span>{{ b().overtime | inr }}</span></div>
+      <div class="total"><span>Total</span><span>{{ b().total | inr }}</span></div>
+    </div>
+  </section>
+</div>

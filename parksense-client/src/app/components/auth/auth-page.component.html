@@ -1,0 +1,48 @@
+<div class="split">
+  <aside class="art" aria-hidden="true">
+    <app-logo />
+    <div class="lot">
+      <div class="row"><i class="c a"></i><i class="c b"></i><i class="c g"></i><i class="e"></i></div>
+      <div class="lane"><b></b><b></b><b></b><b></b><b></b><b></b></div>
+      <div class="row"><i class="c d"></i><i class="e"></i><i class="e"></i><i class="e"></i></div>
+    </div>
+    <p class="tag">{{ isUser ? 'Your parking bills, paid in one place.' : 'Slots, pricing and billing — for your agency
+      only.' }}</p>
+  </aside>
+
+  <main class="side">
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-sub">{{ sub }}</p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @for (f of fields; track f.name) {
+      <mat-form-field appearance="outline" class="fld">
+        <mat-label>{{ f.label }}</mat-label>
+        <input matInput [formControlName]="f.name" [type]="f.secret && !show() ? 'password' : (f.type ?? 'text')"
+          [attr.inputmode]="f.numeric ? 'numeric' : null" [attr.maxlength]="f.max ?? null" autocomplete="off" required>
+        @if (f.secret && f.name === 'password') {
+        <button mat-icon-button matSuffix type="button" (click)="show.set(!show())"
+          [attr.aria-label]="show() ? 'Hide password' : 'Show password'"><mat-icon>{{ show() ? 'visibility_off' :
+            'visibility' }}</mat-icon></button>
+        }
+        @if (form.get(f.name)?.invalid) { <mat-error>{{ f.error }}</mat-error> }
+      </mat-form-field>
+      }
+      @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
+      <button mat-flat-button type="submit" class="go" [disabled]="busy()">
+        @if (busy()) { <mat-spinner diameter="18" class="spin" /> }{{ cta }}
+      </button>
+    </form>
+
+    <p class="links muted">
+      @switch (mode) {
+      @case ('agency-login') { New agency? <a routerLink="/agency/signup">Register</a> <span class="gap">Parking a
+        vehicle?</span> <a routerLink="/user/login">User login</a> }
+      @case ('agency-signup') { Already registered? <a routerLink="/agency/login">Agency login</a> }
+      @case ('user-login') { New here? <a routerLink="/user/signup">Create an account</a> <span class="gap">Run a
+        lot?</span> <a routerLink="/agency/login">Agency login</a> }
+      @case ('user-signup') { Have an account? <a routerLink="/user/login">User login</a> }
+      }
+    </p>
+  </main>
+</div>

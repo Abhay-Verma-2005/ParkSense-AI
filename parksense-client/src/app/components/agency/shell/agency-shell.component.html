@@ -1,0 +1,109 @@
+<mat-sidenav-container>
+  <mat-sidenav #nav [mode]="wide() ? 'side' : 'over'" [opened]="wide()">
+    <div class="brand"><app-logo /></div>
+    <div class="who">Signed in as<strong>{{ auth.agency()?.name }}</strong><span class="mono" style="font-size: 11.5px;">ID: {{ auth.agency()?.id }}</span></div>
+    <mat-nav-list>
+      @for (l of links; track l.path) {
+        <a mat-list-item [routerLink]="l.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: l.path === '/agency' }" (click)="wide() || nav.close()">
+          <mat-icon matListItemIcon>{{ l.icon }}</mat-icon><span matListItemTitle>{{ l.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+    <div class="foot"><button mat-button (click)="auth.logout()">Log out</button></div>
+  </mat-sidenav>
+  <mat-sidenav-content>
+    @if (!wide()) {
+      <mat-toolbar class="bar"><button mat-icon-button (click)="nav.toggle()" aria-label="Open menu"><mat-icon>menu</mat-icon></button><app-logo /></mat-toolbar>
+    }
+    <main>
+      @if (needsSetup()) {
+        <section class="setup-card" aria-label="Complete agency setup">
+          <div>
+            <h1>Set up {{ auth.agency()?.name }}</h1>
+            <p>Add your parking address, slot capacity, and hourly rates so customers can find and book your lot.</p>
+          </div>
+          <form [formGroup]="setupForm" (ngSubmit)="saveSetup()" style="display: grid; gap: 18px;">
+            <div class="setup-grid">
+              <div class="fld">
+                <label for="ag-city">City</label>
+                <app-city-autocomplete inputId="ag-city" placeholder="Choose Indian city" [value]="setupForm.controls.city.value ?? ''" (valueChange)="setCity($event)" />
+              </div>
+              <div class="fld">
+                <label for="ag-addr">Street address</label>
+                <input id="ag-addr" formControlName="address" placeholder="Full parking address">
+              </div>
+            </div>
+
+            <div class="setup-grid3">
+              <div class="fld"><label for="s-bike">Two-wheeler slots</label><input id="s-bike" type="number" min="0" formControlName="bikeSlots"></div>
+              <div class="fld"><label for="s-car">Four-wheeler slots</label><input id="s-car" type="number" min="0" formControlName="carSlots"></div>
+              <div class="fld"><label for="s-heavy">Heavy commercial slots</label><input id="s-heavy" type="number" min="0" formControlName="heavySlots"></div>
+            </div>
+
+            <div class="setup-grid3">
+              <div class="fld"><label for="r-bike">Two-wheeler rate (₹/hr)</label><input id="r-bike" type="number" min="1" formControlName="bikeRate"></div>
+              <div class="fld"><label for="r-car">Four-wheeler rate (₹/hr)</label><input id="r-car" type="number" min="1" formControlName="carRate"></div>
+              <div class="fld"><label for="r-heavy">Heavy commercial rate (₹/hr)</label><input id="r-heavy" type="number" min="1" formControlName="heavyRate"></div>
+            </div>
+
+            <div class="setup-grid">
+              <div class="fld"><label for="ot-hrs">Overtime starts after (hours)</label><input id="ot-hrs" type="number" min="1" formControlName="overtimeLimitHrs"></div>
+              <div class="fld"><label for="ot-chg">Overtime surcharge (₹)</label><input id="ot-chg" type="number" min="0" formControlName="overtimeCharge"></div>
+            </div>
+
+            @if (setupError()) { <p class="err" role="alert">{{ setupError() }}</p> }
+            <div><button mat-flat-button type="submit">Save &amp; open dashboard</button></div>
+          </form>
+        </section>
+      } @else {
+        <div class="rag-bar-wrap">
+          <form class="rag-search" (submit)="$event.preventDefault(); void searchDocs()">
+            <mat-icon>search</mat-icon>
+            <input
+              type="search"
+              aria-label="Search agency documents"
+              [value]="ragQuery()"
+              (input)="ragQuery.set($any($event.target).value)"
+              placeholder="Ask or search your agency policies, rates, SOPs…">
+            @if (ragQuery() || ragSearched()) {
+              <button type="button" class="clear-btn" (click)="clearSearch()" aria-label="Clear search">
+                <mat-icon>close</mat-icon>
+              </button>
+            }
+            <button mat-flat-button type="submit" [disabled]="ragSearching() || ragQuery().trim().length < 2">
+              @if (ragSearching()) { Searching… } @else { Search }
+            </button>
+          </form>
+
+          @if (ragError()) { <p class="err" role="alert">{{ ragError() }}</p> }
+
+          @if (ragSearched() && !ragSearching() && !ragError()) {
+            <section class="rag-results" aria-label="Document search results">
+              <div class="rag-res-head">
+                <strong>Answer</strong>
+                <a routerLink="/agency/assistant" (click)="clearSearch()">Open Documents</a>
+              </div>
+              @if (ragAnswer()) {
+                <p class="rag-answer">{{ ragAnswer() }}</p>
+              }
+              @if (ragHits().length) {
+                <details class="rag-sources">
+                  <summary>{{ ragHits().length }} matching policy section{{ ragHits().length === 1 ? '' : 's' }}</summary>
+                  <ul>
+                    @for (h of ragHits(); track h.document_id + h.snippet) {
+                      <li>
+                        <div class="hit-title"><strong>{{ h.title }}</strong>@if (h.heading) { <span class="muted"> · {{ h.heading }}</span> }</div>
+                        <p>{{ h.snippet }}</p>
+                      </li>
+                    }
+                  </ul>
+                </details>
+              }
+            </section>
+          }
+        </div>
+        <router-outlet />
+      }
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

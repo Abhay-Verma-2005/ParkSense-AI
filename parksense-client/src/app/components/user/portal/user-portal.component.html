@@ -1,0 +1,305 @@
+<header class="bar">
+  <div class="bar-left">
+    <app-logo />
+  </div>
+
+  <div class="search-shell">
+    <form class="header-search" (submit)="$event.preventDefault(); void submitSearch()">
+      <mat-icon>auto_awesome</mat-icon>
+      <input
+        aria-label="Search parking or ask AI"
+        [value]="finder()?.query() ?? ''"
+        (input)="onSearchInput($any($event.target).value)"
+        placeholder="Search parking, city, or ask AI…">
+      <button type="submit" [disabled]="finder()?.loading() || aiSearching()">
+        {{ aiSearching() ? '…' : 'Search' }}
+      </button>
+    </form>
+
+    @if (ragAnswer() || ragHits().length || ragError()) {
+      <section class="rag-strip" aria-label="ParkSense AI assistant">
+        <div class="rag-head">
+          <span><strong>ParkSense AI</strong></span>
+          <div class="rag-head-acts">
+            @if (ragAction() && ragActionLabel()) {
+              <button mat-flat-button type="button" class="rag-go" (click)="goToRagAction()">
+                {{ ragActionLabel() }} <mat-icon>arrow_forward</mat-icon>
+              </button>
+            }
+            <button type="button" class="rag-close" (click)="clearRagHits()" aria-label="Dismiss AI results">×</button>
+          </div>
+        </div>
+        @if (ragError()) {
+          <p class="save-err" style="margin: 0;">{{ ragError() }}</p>
+        } @else {
+          @if (ragAnswer()) {
+            <p class="rag-ans">{{ ragAnswer() }}</p>
+          }
+          @if (ragHits().length) {
+            <details class="rag-sources">
+              <summary>{{ ragHits().length }} matching policy section{{ ragHits().length === 1 ? '' : 's' }}</summary>
+              <div class="rag-grid">
+                @for (h of ragHits(); track h.document_id + h.heading) {
+                  <article class="rag-hit">
+                    <div class="rag-meta"><span class="mono">{{ h.agency_id }}</span> · <strong>{{ h.title }}</strong></div>
+                    <p>{{ h.snippet }}</p>
+                  </article>
+                }
+              </div>
+            </details>
+          }
+        }
+      </section>
+    }
+  </div>
+
+  <div class="bar-right">
+    <button class="city-btn" type="button" (click)="openLocation()" aria-label="Change city or location">
+      <mat-icon>location_on</mat-icon>
+      <span>{{ finder()?.location()?.name ?? 'Select city' }}</span>
+      <mat-icon>expand_more</mat-icon>
+    </button>
+    <button mat-icon-button class="dots-btn" type="button" [matMenuTriggerFor]="userMenu" aria-label="Account menu">
+      <mat-icon>more_vert</mat-icon>
+    </button>
+    <mat-menu #userMenu="matMenu" xPosition="before">
+      <button mat-menu-item type="button" (click)="auth.logout()">
+        <mat-icon>logout</mat-icon>
+        <span>Log out</span>
+      </button>
+    </mat-menu>
+  </div>
+</header>
+
+<main>
+  <div class="tabs-wrap">
+    <nav class="tabs" role="tablist" aria-label="Customer dashboard sections">
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'agencies'" [class.active]="activeTab() === 'agencies'" (click)="activateTab('agencies')">
+        Agencies
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'bookings'" [class.active]="activeTab() === 'bookings'" (click)="activateTab('bookings')">
+        Bookings
+        @if (bookingsBadge()) { <span class="badge">{{ bookingsBadge() }}</span> }
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'info'" [class.active]="activeTab() === 'info'" (click)="activateTab('info')">
+        Info
+      </button>
+    </nav>
+  </div>
+
+  <div class="tab-panel">
+    @if (!finder()?.bookingProfileStatus()?.isComplete) {
+      <div class="setup-banner">
+        <span><strong>Complete your profile.</strong> Add your Driving License Number and vehicle details to reserve parking slots.</span>
+        <button mat-flat-button type="button" (click)="openAddVehicle()">Complete info</button>
+      </div>
+    }
+    @if (activeTab() === 'bookings') {
+      <div class="bookings-stack" style="margin-top: 14px;">
+        <section class="bills-sec" aria-label="Bills">
+          <div class="bills-heading">
+            <h2>Bills</h2>
+            <div class="bookings-tools">
+              @if (showBookingSearch()) {
+                <div class="inline-search">
+                  <input
+                    aria-label="Search bookings"
+                    [value]="bookingSearch()"
+                    (input)="setBookingSearch($any($event.target).value)"
+                    placeholder="Search bookings…">
+                </div>
+              }
+              <button mat-icon-button type="button" (click)="toggleBookingSearch()" aria-label="Search bookings">
+                <mat-icon>search</mat-icon>
+              </button>
+              <button class="filter-pill" type="button" [matMenuTriggerFor]="filterMenu" aria-label="Filter bookings">
+                <mat-icon>filter_list</mat-icon>
+                <span>{{ filterLabel() }}</span>
+              </button>
+              <div class="pager" aria-label="Bookings per page">
+                @for (sz of pageSizes; track sz) {
+                  <button type="button" [class.active]="bookingPageSize() === sz" (click)="setBookingPageSize(sz)">{{ sz === 0 ? 'All' : sz }}</button>
+                }
+                @if (bookingPageSize() > 0 && maxBookingPages() > 1) {
+                  <button type="button" [disabled]="bookingPage() <= 1" (click)="bookingPage.set(bookingPage() - 1)">Prev</button>
+                  <span>{{ bookingPage() }}/{{ maxBookingPages() }}</span>
+                  <button type="button" [disabled]="bookingPage() >= maxBookingPages()" (click)="bookingPage.set(bookingPage() + 1)">Next</button>
+                }
+              </div>
+              <mat-menu #filterMenu="matMenu" xPosition="before">
+                <button mat-menu-item type="button" (click)="setBookingFilter('all')">All</button>
+                <button mat-menu-item type="button" (click)="setBookingFilter('confirmed')">Confirmed bookings</button>
+                <button mat-menu-item type="button" (click)="setBookingFilter('cancelled')">Cancelled bookings</button>
+              </mat-menu>
+            </div>
+          </div>
+          @if (pendingBills().length) {
+            <section class="due" aria-label="Amount due">
+              <div class="due-left">
+                <p>You owe</p>
+                <div class="big">{{ owed() | inr }}</div>
+              </div>
+              <p>{{ unpaid() }} unpaid {{ unpaid() === 1 ? 'bill' : 'bills' }}</p>
+            </section>
+            <ul class="bills">
+              @for (b of pendingBills(); track b.id) {
+                <li>
+                  <div class="bill-row">
+                    <div class="meta">
+                      <strong>{{ agencyName(b) }}</strong>
+                      <span><span class="mono">{{ b.vehicleNo }}</span> · {{ b.exitMs | date: 'd MMM, h:mm a' }} · {{ b.actualHours | dur }}</span>
+                    </div>
+                    <span class="amt">{{ b.total | inr }}</span>
+                    <span class="status-chip pending"><i></i>{{ b.status | statusLabel }}</span>
+                    <button mat-flat-button type="button" [disabled]="payingBillId() === b.id" (click)="void payBill(b.id)">
+                      @if (payingBillId() === b.id) { Paying… } @else { Pay }
+                    </button>
+                    <button mat-icon-button type="button" (click)="toggleBill(b.id)" aria-label="View bill details">
+                      <mat-icon>visibility</mat-icon>
+                    </button>
+                  </div>
+                  @if (expandedBillId() === b.id) {
+                    <div class="bill-detail">
+                      <div><span>Entry</span><strong>{{ b.entryMs | date: 'd MMM, h:mm a' }}</strong></div>
+                      <div><span>Exit</span><strong>{{ b.exitMs | date: 'd MMM, h:mm a' }}</strong></div>
+                      <div><span>Base ({{ b.billedHours }}h × {{ b.rate | inr }})</span><strong>{{ b.base | inr }}</strong></div>
+                      <div><span>Overtime</span><strong>{{ b.overtime | inr }}</strong></div>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
+    }
+
+    @if (activeTab() === 'bookings') {
+      <div class="bookings-head bookings-section-head"><h2>Bookings</h2></div>
+    }
+
+    <app-parking-finder
+      [class.bookings-view]="activeTab() === 'bookings'"
+      [userBills]="bills()"
+      [tab]="activeTab() === 'bookings' ? 'bookings' : 'agencies'"
+      [bookingSearch]="bookingSearch()"
+      [bookingStatusFilter]="bookingFilter()"
+      [bookingPage]="bookingPage()"
+      [bookingPageSize]="bookingPageSize()"
+      [hidden]="activeTab() === 'info'" />
+
+    @if (activeTab() === 'info') {
+      <div class="info-shell">
+        <section class="info-card" aria-label="My profile information">
+          <div class="info-head">
+            <div>
+              <h2>My Profile</h2>
+              <span>@if (editingInfo()) { Edit your personal details, password or registered vehicles } @else { System identifiers and registered account details }</span>
+            </div>
+            @if (!editingInfo()) {
+              <button class="edit-btn" type="button" (click)="startEdit()" aria-label="Edit profile">
+                <mat-icon>edit</mat-icon>
+                <span>Edit</span>
+              </button>
+            }
+          </div>
+
+          <div class="id-strip" aria-label="System identifiers">
+            <div class="id-box"><span>Account ID</span><strong>{{ auth.session()?.id }}</strong></div>
+            <div class="id-box"><span>Driving License Number</span><strong>{{ driver()?.drivingLicenseNo || 'Not set' }}</strong></div>
+          </div>
+
+          @if (!editingInfo()) {
+            <div class="info-grid">
+              <div class="info-item"><span>Full Name</span><strong>{{ fullName() }}</strong></div>
+              <div class="info-item"><span>Mobile</span><strong>{{ currentPhone() }}</strong></div>
+              <div class="info-item"><span>Age</span><strong>{{ driver()?.age }}</strong></div>
+              <div class="info-item"><span>Password</span><strong class="mono">••••••••</strong></div>
+            </div>
+
+            <div class="vehicles-block">
+              <div class="vehicles-head"><span>Registered Vehicles</span></div>
+              <div class="veh-view-list">
+                @for (v of currentVehicles(); track v.number + $index) {
+                  <div class="veh-view">
+                    <div class="info-item"><span>Vehicle Type</span><strong>{{ categoryLabel(v.kind) }}</strong></div>
+                    <div class="info-item"><span>Vehicle Number</span><strong class="mono">{{ v.number }}</strong></div>
+                  </div>
+                }
+              </div>
+            </div>
+
+            @if (saveStatus()) { <span class="save-msg">{{ saveStatus() }}</span> }
+          } @else {
+            <form class="info-shell" (submit)="$event.preventDefault(); void saveProfile()">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="drv-fname">First Name</label>
+                  <input id="drv-fname" [value]="editFirstName()" (input)="editFirstName.set($any($event.target).value)" placeholder="First name">
+                </div>
+                <div class="field">
+                  <label for="drv-lname">Last Name</label>
+                  <input id="drv-lname" [value]="editLastName()" (input)="editLastName.set($any($event.target).value)" placeholder="Last name">
+                </div>
+                <div class="field">
+                  <label for="drv-phone">Mobile</label>
+                  <input id="drv-phone" [value]="editPhone()" (input)="editPhone.set($any($event.target).value)" placeholder="+91 98765 43210">
+                </div>
+                <div class="field">
+                  <label for="drv-age">Age</label>
+                  <input id="drv-age" type="number" min="18" max="100" [value]="editAge()" (input)="editAge.set($any($event.target).value)" placeholder="e.g. 26">
+                </div>
+                <div class="field">
+                  <label for="drv-dl">Driving License Number</label>
+                  <input id="drv-dl" [value]="editDlNo()" (input)="editDlNo.set($any($event.target).value)" placeholder="e.g. DL-UP85-20220012345">
+                </div>
+                <div class="field">
+                  <label for="drv-pass">New Password (optional)</label>
+                  <input id="drv-pass" type="password" [value]="editPassword()" (input)="editPassword.set($any($event.target).value)" placeholder="Leave blank to keep current">
+                </div>
+                <div class="field">
+                  <label for="drv-cpass">Confirm Password</label>
+                  <input id="drv-cpass" type="password" [value]="editConfirmPassword()" (input)="editConfirmPassword.set($any($event.target).value)" placeholder="Re-enter new password">
+                </div>
+              </div>
+
+              <div class="vehicles-block">
+                <div class="vehicles-head">
+                  <span>Registered vehicles</span>
+                  <button mat-stroked-button type="button" (click)="addVehicleRow()">+ Add another vehicle</button>
+                </div>
+                <div class="veh-list">
+                  @for (v of editVehicles(); track $index) {
+                    <div class="veh-row">
+                      <select aria-label="Vehicle type" [value]="v.kind" (change)="updateVehicleKind($index, $any($event.target).value)">
+                        @for (cat of categories; track cat.kind) {
+                          <option [value]="cat.kind">{{ cat.label }}</option>
+                        }
+                      </select>
+                      <input aria-label="Vehicle number" [value]="v.number" (input)="updateVehicleNumber($index, $any($event.target).value)" placeholder="e.g. UP85AB1234">
+                      @if (editVehicles().length > 1) {
+                        <button mat-icon-button type="button" (click)="removeVehicleRow($index)" aria-label="Remove vehicle">
+                          <mat-icon>close</mat-icon>
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <div class="form-foot">
+                <div>
+                  @if (saveError()) { <span class="save-err">{{ saveError() }}</span> }
+                </div>
+                <div class="foot-actions">
+                  <button mat-stroked-button type="button" (click)="cancelEdit()">Cancel</button>
+                  <button mat-flat-button type="submit">Save changes</button>
+                </div>
+              </div>
+            </form>
+          }
+        </section>
+      </div>
+    }
+  </div>
+</main>

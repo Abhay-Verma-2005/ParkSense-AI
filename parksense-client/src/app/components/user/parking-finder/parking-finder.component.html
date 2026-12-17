@@ -1,0 +1,249 @@
+@if (locationPrompt()) {
+  <div class="veil">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="location-title">
+      <div class="pin"><mat-icon>near_me</mat-icon></div>
+      <h2 id="location-title">Find parking near you</h2>
+      <p>Share your location to find nearby parking. GPS coordinates are sent to OpenStreetMap to look up your full address and city, or choose a city manually.</p>
+      <button mat-flat-button class="gps" type="button" [disabled]="gpsBusy()" (click)="useGps()"><mat-icon>my_location</mat-icon><span>@if (gpsBusy()) { Finding your city… } @else { Use my current location }</span></button>
+      <div class="divider">OR CHOOSE A CITY</div>
+      <label class="city-input">Search a city
+        <div class="city-search">
+          <input role="combobox" aria-autocomplete="list" aria-controls="city-options" [attr.aria-expanded]="showCitySuggestions() && citySuggestions().length > 0" [value]="cityText()" (input)="onCityInput($any($event.target).value)" (focus)="showCitySuggestions.set(true)" placeholder="Type a city name…" autocomplete="off">
+          @if (showCitySuggestions() && citySuggestions().length) {
+            <ul class="city-options" id="city-options" role="listbox">
+              @for (city of citySuggestions(); track city.name + city.state) {
+                <li><button type="button" role="option" [attr.aria-selected]="selectedCity()?.name === city.name" (click)="selectCity(city)"><span>{{ city.name }}</span><small>{{ city.state }}</small></button></li>
+              }
+            </ul>
+          }
+        </div>
+        <span class="city-hint">@if (citySearchBusy()) { Searching cities… } @else if (citySuggestions().length) { Showing up to 5 cities from the city directory }</span>
+      </label>
+      @if (locationReview()) { <p class="location-confirm" role="status">{{ locationReview() }}</p> }
+      <button mat-stroked-button type="button" [disabled]="gpsBusy() || cityText().trim().length < 2" (click)="chooseCity()">@if (pendingGps()) { Use this location } @else { Continue with city }</button>
+      <p class="attribution">Address data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>.</p>
+      @if (locationError()) { <p class="location-error" role="alert">{{ locationError() }}</p> }
+    </section>
+  </div>
+}
+
+<section class="wrap" [class.is-agencies]="tab() === 'agencies'" (click)="typeMenuOpen.set(false)">
+  @if (tab() === 'agencies') {
+    <div class="toolbar-row">
+      <div>
+        <h2>Parking near {{ location()?.name ?? 'you' }}</h2>
+      </div>
+      <div class="controls">
+        <div class="type-select" (click)="$event.stopPropagation()">
+          <span class="type-lbl">Type</span>
+          <button
+            type="button"
+            class="type-btn"
+            [class.open]="typeMenuOpen()"
+            (click)="typeMenuOpen.set(!typeMenuOpen())"
+            [attr.aria-expanded]="typeMenuOpen()"
+            aria-haspopup="listbox">
+            <span>{{ typeFilterLabel() }}</span>
+            <mat-icon>expand_more</mat-icon>
+          </button>
+          @if (typeMenuOpen()) {
+            <ul class="type-menu" role="listbox" aria-label="Filter by vehicle type">
+              <li>
+                <button type="button" role="option" [class.active]="typeFilter() === 'all'" (click)="selectTypeFilter('all')">
+                  <span>All types</span>
+                  @if (typeFilter() === 'all') { <mat-icon>check</mat-icon> }
+                </button>
+              </li>
+              @for (kind of kinds; track kind) {
+                <li>
+                  <button type="button" role="option" [class.active]="typeFilter() === kind" (click)="selectTypeFilter(kind)">
+                    <span><mat-icon class="opt-ico">{{ kindIcons[kind] }}</mat-icon>{{ kindLabels[kind] }}</span>
+                    @if (typeFilter() === kind) { <mat-icon>check</mat-icon> }
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    </div>
+
+    @if (loading()) { <div class="message"><mat-spinner diameter="22" /> Finding nearby agencies…</div> }
+    @else if (error()) { <div class="message error"><mat-icon>error_outline</mat-icon>{{ error() }}</div> }
+    @else if (!filteredAgencies().length) { <div class="message"><mat-icon>search_off</mat-icon>No registered parking agencies found here yet. Try another city or type.</div> }
+    @else {
+      <div class="grid">
+        @for (agency of filteredAgencies(); track agency.id) {
+          <article class="card">
+            <div class="card-main">
+              <div class="card-top">
+                <div><h3>{{ agency.name }}</h3><div class="place"><mat-icon>place</mat-icon><span>{{ agency.address }}, {{ agency.city }} @if (agency.distanceKm !== null) { · {{ agency.distanceKm | number:'1.0-1' }} km }</span></div></div>
+                <div class="rating"><mat-icon>star</mat-icon>{{ agency.rating > 0 ? agency.rating.toFixed(1) : 'New' }} @if (agency.reviewCount > 0) { <span class="muted">({{ agency.reviewCount }})</span> }</div>
+              </div>
+              <p class="description">{{ agency.description || 'Parking slots with clear hourly pricing.' }}</p>
+              <div class="chips">
+                @if (typeFilter() === 'all') {
+                  @for (kind of kinds; track kind) {
+                    @if (availability(agency, kind).total > 0) {
+                      <span class="chip">{{ kindLabels[kind] }}: {{ availability(agency, kind).available }}/{{ availability(agency, kind).total }}</span>
+                    }
+                  }
+                } @else {
+                  <span class="chip">{{ availability(agency, selectedTypeKind()).available }} {{ kindLabels[selectedTypeKind()] }} slots</span>
+                }
+                <span class="chip">{{ agency.overtimeLimitHrs }}h before overtime</span>
+              </div>
+            </div>
+            <div class="card-bottom">
+              @if (typeFilter() === 'all') {
+                <div class="price"><strong>From ₹{{ minHourlyRate(agency) }} <span>/ hour</span></strong><span class="availability">{{ totalAvailable(agency) }} spaces available across all types</span></div>
+              } @else {
+                <div class="price"><strong>₹{{ availability(agency, selectedTypeKind()).hourlyRate }} <span>/ hour</span></strong><span class="availability">{{ availability(agency, selectedTypeKind()).available }} spaces available for {{ kindLabels[selectedTypeKind()].toLowerCase() }}</span></div>
+              }
+              <button mat-stroked-button type="button" (click)="openDetails(agency)">View slots & prices <mat-icon>arrow_forward</mat-icon></button>
+            </div>
+          </article>
+        }
+      </div>
+      @if (selected(); as agency) {
+        <div class="details-veil" role="presentation" (click)="selectedId.set(null)" (keydown.escape)="selectedId.set(null)">
+          <section class="details" role="dialog" aria-modal="true" aria-labelledby="slots-dialog-title" (click)="vehicleMenuOpen.set(false); $event.stopPropagation()">
+            <div class="details-head"><div><h2 id="slots-dialog-title">{{ agency.name }} · Slots and pricing</h2><div class="place"><mat-icon>place</mat-icon>{{ agency.address }}, {{ agency.city }}</div></div><button class="close" type="button" (click)="selectedId.set(null)" aria-label="Close details"><mat-icon>close</mat-icon></button></div>
+            <div class="slot-list">
+              @for (kind of kinds; track kind) {
+                <div class="slot" [class.selected]="(selectedBookVehicle()?.kind ?? vehicleKind()) === kind">
+                  <div class="kind"><mat-icon>{{ kindIcons[kind] }}</mat-icon>{{ kindLabels[kind] }}</div>
+                  <strong>₹{{ availability(agency, kind).hourlyRate }}<small class="muted"> / hour</small></strong>
+                  <div class="slot-counts">
+                    <div><mat-icon>layers</mat-icon><span>Total slots: {{ availability(agency, kind).total }}</span></div>
+                    <div [class.no-slots]="availability(agency, kind).available < 1">
+                      <mat-icon>{{ availability(agency, kind).available > 0 ? 'check_circle' : 'cancel' }}</mat-icon>
+                      <span>Available: {{ availability(agency, kind).available }}</span>
+                    </div>
+                  </div>
+                  @if ((selectedBookVehicle()?.kind ?? vehicleKind()) === kind) { <span class="chip selected-chip"><mat-icon>check</mat-icon>Selected vehicle type</span> }
+                </div>
+              }
+            </div>
+            @if (registeredVehicles().length >= 2 && availableBookingVehicles().length > 0) {
+              <div class="vehicle-pick">
+                <label>Which vehicle will you park?</label>
+                <div class="vehicle-select-wrap">
+                  <button id="book-veh" class="vehicle-select" type="button" aria-haspopup="listbox" [attr.aria-expanded]="vehicleMenuOpen()" aria-controls="book-vehicle-options" (click)="$event.stopPropagation(); toggleVehicleMenu()">
+                    <span>{{ selectedBookVehicle()?.vehicleNo }} · {{ kindLabels[selectedBookVehicle()?.kind ?? vehicleKind()] }}</span>
+                    <mat-icon>{{ vehicleMenuOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
+                  </button>
+                  @if (vehicleMenuOpen()) {
+                    <div class="vehicle-options" id="book-vehicle-options" role="listbox" aria-label="Choose a vehicle">
+                      @for (v of registeredVehicles(); track v.vehicleNo) {
+                        <button type="button" role="option" [attr.aria-selected]="v.vehicleNo === selectedBookVehicle()?.vehicleNo" [disabled]="isVehicleBooked(v.vehicleNo)" (click)="onSelectBookingVehicle(v.vehicleNo)">
+                          <span>{{ v.vehicleNo }} <small>{{ kindLabels[v.kind] }}</small></span>
+                          @if (isVehicleBooked(v.vehicleNo)) { <small>Already booked</small> }
+                          @else if (v.vehicleNo === selectedBookVehicle()?.vehicleNo) { <mat-icon>check</mat-icon> }
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+            <div class="booking-line">
+              <div class="booking-icon"><mat-icon>calendar_month</mat-icon></div>
+              <div class="bookinfo">
+                <strong>Reserve {{ kindLabels[selectedBookVehicle()?.kind ?? vehicleKind()] }} · {{ selectedBookVehicle()?.vehicleNo ?? vehicleNo() }}</strong>
+                <span class="muted">{{ agency.overtimeLimitHrs }} hour(s) before overtime charges apply. Reservations hold the slot for 30 minutes.</span>
+              </div>
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="bookingBusy() || selectedVehicleBooked() || availability(agency, selectedBookVehicle()?.kind ?? vehicleKind()).available < 1 || !profileComplete()"
+                (click)="book(agency)">
+                @if (bookingBusy()) { <mat-spinner diameter="17" /> }
+                @else { <span>Reserve for ₹{{ availability(agency, selectedBookVehicle()?.kind ?? vehicleKind()).hourlyRate }}/hr</span> }
+              </button>
+            </div>
+          </section>
+        </div>
+      }
+    }
+  } @else {
+    @if (activeBookings().length) {
+      <div class="booking-group-head">Active &amp; ongoing</div>
+      @for (booking of activeBookings(); track booking.id) {
+        <div class="booking-card" [class.expanded]="selectedBooking()?.id === booking.id">
+          <div class="booking-line">
+            <div class="bookinfo">
+              <strong>{{ booking.agencyName }} · Slot {{ booking.slotNo }}</strong>
+              <span class="muted">{{ booking.vehicleNo }} · {{ kindLabels[booking.kind] }} · {{ booking.address }}, {{ booking.city }}</span>
+              <span class="status">
+                @if (booking.status === 'Arrived' && booking.entryAt) {
+                  Parked · {{ parkedDuration(booking.entryAt) }} (since {{ booking.entryAt | date:'shortTime' }})
+                } @else {
+                  {{ booking.status }} @if (booking.status === 'Confirmed') { · expires {{ booking.expiresAt | date:'shortTime' }} }
+                }
+              </span>
+            </div>
+            <div class="booking-actions">
+              <span class="status-chip completed"><i></i>{{ booking.status }}</span>
+              <button mat-icon-button type="button" (click)="selectedBooking.set(selectedBooking()?.id === booking.id ? null : booking)" aria-label="View reservation details">
+                <mat-icon>visibility</mat-icon>
+              </button>
+              @if (booking.status === 'Confirmed') { <button mat-stroked-button type="button" (click)="cancel(booking)">Cancel</button> }
+            </div>
+          </div>
+          @if (selectedBooking()?.id === booking.id) {
+            <div class="booking-details">
+              <div class="booking-detail-grid">
+                <div><span>Vehicle</span><strong>{{ booking.vehicleNo }} · {{ kindLabels[booking.kind] }}</strong></div>
+                <div><span>Slot &amp; rate</span><strong>Slot {{ booking.slotNo }} · ₹{{ booking.hourlyRate }}/hr</strong></div>
+                <div><span>Status</span><strong>{{ booking.status }}</strong></div>
+                <div><span>Booked</span><strong>{{ booking.bookedAt | date:'d MMM, h:mm a' }}</strong></div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+
+    @if (historyBookings().length) {
+      @if (activeBookings().length) { <div class="booking-group-head">Completed &amp; cancelled</div> }
+      @for (booking of historyBookings(); track booking.id) {
+        <div class="booking-card" [class.expanded]="selectedBooking()?.id === booking.id">
+          <div class="booking-line">
+            <div class="bookinfo">
+              <strong>{{ booking.agencyName }} · Slot {{ booking.slotNo }}</strong>
+              <span class="muted">{{ booking.vehicleNo }} · {{ kindLabels[booking.kind] }} · {{ booking.address }}, {{ booking.city }}</span>
+              <span class="status" [class.cancelled]="booking.status === 'Cancelled'">{{ booking.status }} · {{ booking.bookedAt | date:'d MMM, h:mm a' }}</span>
+            </div>
+            <div class="booking-actions">
+              <span class="status-chip" [class.completed]="booking.status === 'Completed'" [class.rejected]="booking.status === 'Cancelled'"><i></i>{{ booking.status }}</span>
+              <button mat-icon-button type="button" (click)="selectedBooking.set(selectedBooking()?.id === booking.id ? null : booking)" aria-label="View reservation details">
+                <mat-icon>visibility</mat-icon>
+              </button>
+            </div>
+          </div>
+          @if (selectedBooking()?.id === booking.id) {
+            <div class="booking-details">
+              <div class="booking-detail-grid">
+                <div><span>Vehicle</span><strong>{{ booking.vehicleNo }} · {{ kindLabels[booking.kind] }}</strong></div>
+                <div><span>Slot &amp; rate</span><strong>Slot {{ booking.slotNo }} · ₹{{ booking.hourlyRate }}/hr</strong></div>
+                <div><span>Status</span><strong>{{ booking.status }}</strong></div>
+                <div><span>Booked</span><strong>{{ booking.bookedAt | date:'d MMM, h:mm a' }}</strong></div>
+              </div>
+              @if (billForBooking(booking); as bill) {
+                <div class="booking-bill-details" aria-label="Bill details">
+                  <div><span>Entry</span><strong>{{ bill.entryMs | date:'d MMM, h:mm a' }}</strong></div>
+                  <div><span>Exit</span><strong>{{ bill.exitMs | date:'d MMM, h:mm a' }}</strong></div>
+                  <div><span>Base ({{ bill.billedHours }}h × {{ bill.rate | inr }})</span><strong>{{ bill.base | inr }}</strong></div>
+                  <div><span>Overtime</span><strong>{{ bill.overtime | inr }}</strong></div>
+                  <div><span>Total</span><strong>{{ bill.total | inr }}</strong></div>
+                  <div><span>Payment status</span><strong [class.paid-status]="bill.status === 'COMPLETED'">{{ bill.status | statusLabel }}@if (bill.paidMs) { · {{ bill.paidMs | date:'d MMM, h:mm a' }} }</strong></div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    } @else if (!activeBookings().length) { <div class="message compact">No reservations match the current view. Confirmed spaces are held for 30 minutes.</div> }
+  }
+</section>

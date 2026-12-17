@@ -1,0 +1,46 @@
+# Secrets & local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+**/appsettings.Development.json
+**/appsettings.*.local.json
+
+# OS & Editor junk
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+*.swp
+
+# Angular / Node (parksense-client)
+node_modules/
+dist/
+.angular/
+*.tsbuildinfo
+npm-debug.log*
+
+# .NET (parksense-service)
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.Cache
+TestResults/
+Library/
+.local/
+.nuget/
+
+# Python (parksense-rag)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

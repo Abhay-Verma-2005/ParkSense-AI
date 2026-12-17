@@ -1,0 +1,89 @@
+<h1 class="page-title" style="margin-bottom: 18px;">Agency Info</h1>
+
+<section class="info-card" aria-label="Agency details">
+  <div class="info-head">
+    <div>
+      <h2>{{ agency()?.name }}</h2>
+      <span>@if (editing()) { Update your agency profile and parking configuration } @else { Registered parking agency details }</span>
+    </div>
+    @if (!editing()) {
+      <button class="edit-btn" type="button" (click)="startEdit()" aria-label="Edit agency info">
+        <mat-icon>edit</mat-icon>
+        <span>Edit</span>
+      </button>
+    }
+  </div>
+
+  <div class="grid2">
+    <div class="id-box"><span>Agency ID</span><strong>{{ agency()?.id }}</strong></div>
+    <div class="id-box"><span>Status</span><strong>Active · Verified</strong></div>
+  </div>
+
+  @if (!editing()) {
+    <div class="grid2">
+      <div class="item"><span>Agency Name</span><strong>{{ agency()?.name }}</strong></div>
+      <div class="item"><span>Owner Name</span><strong>{{ agency()?.ownerName || 'Not set' }}</strong></div>
+      <div class="item"><span>Phone Number</span><strong>{{ agency()?.phone || 'Not set' }}</strong></div>
+      <div class="item"><span>City</span><strong>{{ agency()?.city || 'Not set' }}</strong></div>
+      <div class="item"><span>Street Address</span><strong>{{ agency()?.address || 'Not set' }}</strong></div>
+      <div class="item"><span>Password</span><strong class="mono">••••••••</strong></div>
+    </div>
+
+    <div class="grid3">
+      <div class="item"><span>Two-wheeler</span><strong>{{ agency()?.slots?.bike ?? 0 }} slots · ₹{{ agency()?.rates?.bike ?? 0 }}/hr</strong></div>
+      <div class="item"><span>Four-wheeler</span><strong>{{ agency()?.slots?.car ?? 0 }} slots · ₹{{ agency()?.rates?.car ?? 0 }}/hr</strong></div>
+      <div class="item"><span>Heavy Commercial</span><strong>{{ agency()?.slots?.heavy ?? 0 }} slots · ₹{{ agency()?.rates?.heavy ?? 0 }}/hr</strong></div>
+    </div>
+
+    <div class="grid2">
+      <div class="item"><span>Overtime Limit</span><strong>{{ agency()?.overtimeLimitHrs ?? 8 }} hours</strong></div>
+      <div class="item"><span>Overtime Surcharge</span><strong>₹{{ agency()?.overtimeCharge ?? 20 }}</strong></div>
+    </div>
+
+    @if (saveStatus()) { <span class="ok">{{ saveStatus() }}</span> }
+  } @else {
+    <form (submit)="$event.preventDefault(); void save()" style="display: grid; gap: 16px;">
+      <div class="grid2">
+        <div class="fld"><label for="ag-name">Agency Name</label><input id="ag-name" [value]="name()" (input)="name.set($any($event.target).value)"></div>
+        <div class="fld"><label for="ag-owner">Owner Name</label><input id="ag-owner" [value]="ownerName()" (input)="ownerName.set($any($event.target).value)"></div>
+        <div class="fld"><label for="ag-phone">Phone Number</label><input id="ag-phone" [value]="phone()" (input)="phone.set($any($event.target).value)"></div>
+        <div class="fld">
+          <label for="ag-city">City</label>
+          <app-city-autocomplete inputId="ag-city" placeholder="Choose Indian city" [value]="city()" (valueChange)="city.set($event)" />
+        </div>
+      </div>
+
+      <div class="fld"><label for="ag-addr">Street Address</label><input id="ag-addr" [value]="address()" (input)="address.set($any($event.target).value)"></div>
+
+      <div class="grid3">
+        <div class="fld"><label for="sb">Two-wheeler Slots</label><input id="sb" type="number" min="0" [value]="bikeSlots()" (input)="bikeSlots.set(+$any($event.target).value)"></div>
+        <div class="fld"><label for="sc">Four-wheeler Slots</label><input id="sc" type="number" min="0" [value]="carSlots()" (input)="carSlots.set(+$any($event.target).value)"></div>
+        <div class="fld"><label for="sh">Heavy Commercial Slots</label><input id="sh" type="number" min="0" [value]="heavySlots()" (input)="heavySlots.set(+$any($event.target).value)"></div>
+      </div>
+
+      <div class="grid3">
+        <div class="fld"><label for="rb">Two-wheeler Rate (₹/hr)</label><input id="rb" type="number" min="1" [value]="bikeRate()" (input)="bikeRate.set(+$any($event.target).value)"></div>
+        <div class="fld"><label for="rc">Four-wheeler Rate (₹/hr)</label><input id="rc" type="number" min="1" [value]="carRate()" (input)="carRate.set(+$any($event.target).value)"></div>
+        <div class="fld"><label for="rh">Heavy Commercial Rate (₹/hr)</label><input id="rh" type="number" min="1" [value]="heavyRate()" (input)="heavyRate.set(+$any($event.target).value)"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="fld"><label for="oth">Overtime Limit (hrs)</label><input id="oth" type="number" min="1" [value]="otHrs()" (input)="otHrs.set(+$any($event.target).value)"></div>
+        <div class="fld"><label for="otc">Overtime Surcharge (₹)</label><input id="otc" type="number" min="0" [value]="otCharge()" (input)="otCharge.set(+$any($event.target).value)"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="fld"><label for="pw">New Password (optional)</label><input id="pw" type="password" [value]="password()" (input)="password.set($any($event.target).value)" placeholder="Leave blank to keep current"></div>
+        <div class="fld"><label for="cpw">Confirm Password</label><input id="cpw" type="password" [value]="confirmPassword()" (input)="confirmPassword.set($any($event.target).value)" placeholder="Re-enter new password"></div>
+      </div>
+
+      <div class="foot">
+        <div>@if (saveError()) { <span class="err">{{ saveError() }}</span> }</div>
+        <div class="actions">
+          <button mat-stroked-button type="button" (click)="editing.set(false)">Cancel</button>
+          <button mat-flat-button type="submit">Save changes</button>
+        </div>
+      </div>
+    </form>
+  }
+</section>

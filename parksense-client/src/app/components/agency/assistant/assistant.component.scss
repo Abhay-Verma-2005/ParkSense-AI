@@ -1,0 +1,55 @@
+@use '../agency-pages';
+
+.req-banner {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 0 0 18px; padding: 12px 16px; border: 1px solid rgba(233,196,106,.45);
+  border-radius: 12px; background: rgba(233,196,106,.08);
+}
+.req-banner strong { font-size: 13.5px; font-weight: 500; color: var(--warn); }
+.req-banner span { font-size: 13px; color: var(--mid); }
+
+.docs-panel { display: flex; flex-direction: column; gap: 14px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.panel-head h2 { margin: 0; font-size: 18px; }
+
+.doc-form { display: grid; gap: 10px; }
+textarea, .doc-form input, .doc-form select {
+  width: 100%; box-sizing: border-box;
+  background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font: inherit; font-size: 13.5px; outline: none;
+}
+textarea:focus, .doc-form input:focus, .doc-form select:focus { border-color: rgba(244,241,234,.5); }
+.ai-wand { color: var(--ink); border: 1px solid var(--line); }
+.doc-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.file-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+  border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: 12.5px; color: var(--ink);
+}
+.file-btn mat-icon { font-size: 17px; width: 17px; height: 17px; color: var(--mid); }
+
+.doc-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.doc-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 6px; border-bottom: 1px solid var(--line);
+}
+.doc-list li.selected { background: rgba(255,255,255,.03); }
+.doc-meta { display: grid; gap: 2px; min-width: 0; }
+.doc-meta strong { font-size: 13.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-meta span { font-size: 12px; }
+.doc-btns { display: flex; align-items: center; flex: none; }
+
+.viewer {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg); overflow: hidden;
+}
+.viewer-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13px;
+}
+.viewer-head button { border: 0; background: transparent; color: var(--mid); font-size: 17px; cursor: pointer; }
+.viewer pre {
+  margin: 0; padding: 14px; max-height: 280px; overflow: auto;
+  font-family: var(--mono); font-size: 12px; line-height: 1.5; white-space: pre-wrap; color: var(--ink);
+}
+
+.err { color: var(--bad); font-size: 13px; margin: 0; }
+.ok { color: var(--ok); font-size: 13px; margin: 0; }

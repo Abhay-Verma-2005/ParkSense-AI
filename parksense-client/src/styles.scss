@@ -1,0 +1,62 @@
+@use '@angular/material' as mat;
+
+:root {
+  --bg: #0a0a0b; --raise: #121214; --ink: #f4f1ea; --mid: #8d8b86; --line: rgba(244,241,234,.14);
+  --ok: #7fd6a4; --bad: #f08a7e; --warn: #e9c46a;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+html {
+  height: 100%;
+  color-scheme: dark;
+  @include mat.theme((
+    color: (primary: mat.$violet-palette, theme-type: dark),
+    typography: (plain-family: 'Inter Tight', brand-family: 'Inter Tight'),
+    density: 0,
+  ));
+  @include mat.button-overrides((
+    filled-container-shape: 999px, outlined-container-shape: 999px, text-container-shape: 999px,
+    filled-container-color: #f4f1ea, filled-label-text-color: #0a0a0b,
+    outlined-label-text-color: #f4f1ea, outlined-outline-color: rgba(244,241,234,.55),
+    text-label-text-color: #f4f1ea,
+    filled-label-text-weight: 500, outlined-label-text-weight: 500,
+  ));
+  --mat-sys-primary: #f4f1ea; --mat-sys-on-primary: #0a0a0b;
+  --mat-sys-surface: #0a0a0b; --mat-sys-background: #0a0a0b; --mat-sys-on-surface: #f4f1ea;
+  --mat-sys-surface-container: #121214; --mat-sys-surface-container-high: #17171a; --mat-sys-surface-container-highest: #1c1c20;
+  --mat-sys-on-surface-variant: #8d8b86; --mat-sys-outline: rgba(244,241,234,.28); --mat-sys-outline-variant: rgba(244,241,234,.14);
+  --mat-sys-secondary-container: #26262b; --mat-sys-on-secondary-container: #f4f1ea;
+  --mat-sys-corner-extra-small: 10px;
+  --mat-form-field-outlined-container-shape: 10px;
+}
+body {
+  margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
+  font-family: 'Inter Tight', system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--mid); }
+.small { font-size: 13px; }
+
+.page-title { font-size: clamp(30px, 4vw, 52px); font-weight: 400; letter-spacing: -.055em; line-height: 1; margin: 0 0 10px; }
+.page-sub { color: var(--mid); margin: 0 0 28px; max-width: 60ch; font-size: 15px; line-height: 1.5; }
+.panel { background: var(--raise); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+.panel h2 { font-size: 18px; font-weight: 500; letter-spacing: -.02em; margin: 0 0 14px; }
+.table-wrap { border: 1px solid var(--line); border-radius: 18px; background: var(--raise); overflow: auto; }
+.table-wrap table { width: 100%; background: transparent; }
+.empty { padding: 40px 20px; text-align: center; color: var(--mid); }
+.toolbar { margin: 0 0 16px; }
+
+.status-chip { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); font-size: 12.5px; white-space: nowrap; }
+.status-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+.status-chip.completed i { background: var(--ok); }
+.status-chip.rejected i { background: var(--bad); }
+.cell-vehicle { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.cell-vehicle > span { display: grid; line-height: 1.3; }
+.cell-vehicle .muted { font-size: 12.5px; }
+.cell-vehicle mat-icon { color: var(--mid); }
+
+.mat-mdc-dialog-surface { border: 1px solid var(--line); }
+.mat-mdc-snack-bar-container { --mat-snack-bar-button-color: #0a0a0b; --mdc-snackbar-container-color: #f4f1ea; --mdc-snackbar-supporting-text-color: #0a0a0b; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

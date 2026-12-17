@@ -1,0 +1,11 @@
+@use '../agency-pages';
+
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 14px; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+@media (max-width: 560px) { .three, .two { grid-template-columns: 1fr; } }
+h3 { font-size: 14px; font-weight: 500; margin: 10px 0 14px; color: var(--mid); }
+.save { display: flex; gap: 14px; align-items: center; margin-top: auto; padding-top: 14px; flex-wrap: wrap; } .save span { font-size: 13px; color: var(--mid); }
+.lines div { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; } .lines span:first-child { color: var(--mid); }
+.lines .total { font-size: 22px; font-weight: 500; border-bottom: 0; padding-top: 14px; } .lines .total span:first-child { color: var(--ink); }
+.calc mat-button-toggle-group { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); margin: 6px 0 14px; }
+.calc mat-button-toggle { width: 100%; }
+.hrs { display: flex; align-items: center; gap: 12px; } .hrs mat-slider { flex: 1; } .hrs output { min-width: 56px; text-align: right; font-family: var(--mono); }

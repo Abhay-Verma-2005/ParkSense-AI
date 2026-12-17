@@ -1,0 +1,90 @@
+<h1 class="page-title" style="margin-bottom: 18px;">Documents</h1>
+
+@if (!loadingDocs() && !docs().length) {
+  <div class="req-banner" role="status">
+    <strong>Document required</strong>
+    <span>Upload a parking document or generate one from your agency profile.</span>
+  </div>
+}
+
+<div class="cols" style="grid-template-columns: 1fr 1.15fr;">
+  <section class="panel docs-panel" aria-label="Upload or generate policy document">
+    <div class="panel-head">
+      <h2>Add document</h2>
+      <button
+        mat-icon-button
+        type="button"
+        class="ai-wand"
+        [disabled]="generating()"
+        (click)="void generatePdf()"
+        matTooltip="Generate doc with AI"
+        aria-label="Generate doc with AI">
+        <mat-icon>{{ generating() ? 'hourglass_top' : 'auto_fix_high' }}</mat-icon>
+      </button>
+    </div>
+
+    <form class="doc-form" (submit)="$event.preventDefault(); void addPolicy()">
+      <input aria-label="Document title" [value]="docTitle()" (input)="docTitle.set($any($event.target).value)" placeholder="Document title">
+      <textarea
+        rows="6"
+        aria-label="Policy content"
+        [value]="docContent()"
+        (input)="docContent.set($any($event.target).value)"
+        placeholder="Write or paste parking rules and details, or upload a file below…"></textarea>
+      <div class="doc-actions">
+        <label class="file-btn">
+          <input type="file" accept=".txt,.md,.pdf,.docx" (change)="onFileSelected($event)" hidden>
+          <mat-icon>upload_file</mat-icon>
+          <span>Upload PDF / DOCX / TXT</span>
+        </label>
+        <button mat-flat-button type="submit" [disabled]="ingesting() || !docTitle().trim() || docContent().trim().length < 20">Save &amp; index</button>
+      </div>
+    </form>
+
+    @if (docError()) { <p class="err" role="alert">{{ docError() }}</p> }
+    @if (docStatus()) { <p class="ok">{{ docStatus() }}</p> }
+  </section>
+
+  <section class="panel docs-panel" aria-label="Saved knowledge base documents">
+    <div class="panel-head">
+      <h2>Saved documents ({{ docs().length }})</h2>
+      <span class="muted small">Stored in PostgreSQL + pgvector</span>
+    </div>
+
+    @if (docs().length) {
+      <ul class="doc-list">
+        @for (d of docs(); track d.id) {
+          <li [class.selected]="viewedDoc()?.id === d.id">
+            <div class="doc-meta">
+              <strong>{{ d.title }}</strong>
+              <span class="muted">v{{ d.version }} · {{ d.chunk_count }} chunks @if (d.filename) { · {{ d.filename }} }</span>
+            </div>
+            <div class="doc-btns">
+              <button mat-icon-button type="button" (click)="void viewDoc(d.id)" aria-label="View document" matTooltip="View extracted text">
+                <mat-icon>visibility</mat-icon>
+              </button>
+              <button mat-icon-button type="button" (click)="void openPdf(d.id)" aria-label="Open PDF" matTooltip="Open as PDF">
+                <mat-icon>picture_as_pdf</mat-icon>
+              </button>
+              <button mat-icon-button type="button" (click)="void removeDoc(d.id)" aria-label="Delete document" matTooltip="Delete">
+                <mat-icon>delete_outline</mat-icon>
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="empty">No documents uploaded yet.</div>
+    }
+
+    @if (viewedDoc(); as v) {
+      <div class="viewer">
+        <div class="viewer-head">
+          <strong>{{ v.title }}</strong>
+          <button type="button" (click)="viewedDoc.set(null)" aria-label="Close preview">×</button>
+        </div>
+        <pre>{{ v.content }}</pre>
+      </div>
+    }
+  </section>
+</div>

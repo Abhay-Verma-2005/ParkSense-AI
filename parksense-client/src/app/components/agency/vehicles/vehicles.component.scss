@@ -1,0 +1,9 @@
+@use '../agency-pages';
+
+.entry { display: flex; flex-direction: column; gap: 14px; }
+mat-button-toggle-group { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+mat-button-toggle { width: 100%; }
+.err { color: var(--bad); font-size: 13px; margin: 0; }
+.head-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.head-row h2 { margin: 0; }
+.table-panel .table-wrap { flex: 1; }

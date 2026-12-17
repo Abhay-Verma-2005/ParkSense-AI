@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "agency": ["agency.dashboard", "agency.vehicles", "agency.slots", "agency.pricing", "agency.billing", "agency.profile", "agency.assistant"],
+    "user": ["user.account"]
+  },
+  "routes": {
+    "agency": {
+      "role": "agency",
+      "permission": "agency.dashboard",
+      "children": {
+        "vehicles": "agency.vehicles",
+        "slots": "agency.slots",
+        "pricing": "agency.pricing",
+        "billing": "agency.billing",
+        "profile": "agency.profile",
+        "assistant": "agency.assistant"
+      }
+    },
+    "user": {
+      "role": "user",
+      "permission": "user.account"
+    }
+  }
+}

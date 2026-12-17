@@ -1,0 +1,36 @@
+<h1 class="page-title" style="margin-bottom: 18px;">Slots</h1>
+<div class="groups">
+  @for (g of groups(); track g.kind) {
+    <section class="panel">
+      <div class="head">
+        <h2><mat-icon>{{ g.kind | kindIcon }}</mat-icon>{{ g.label }}</h2>
+        <span class="muted">{{ g.free }} free · {{ g.used }} occupied @if (g.nextSlot !== null) { · Next #{{ g.nextSlot }} }</span>
+      </div>
+      <div class="grid">
+        @for (slot of g.slots; track slot.no) {
+          <div
+            class="slot"
+            [class.taken]="!!slot.ticket"
+            [class.reserved]="!!slot.booking"
+            [class.next]="slot.no === g.nextSlot"
+            [title]="slot.ticket ? slot.ticket.vehicleNo + ' · ' + slot.ticket.ownerName : (slot.booking ? 'Reserved: ' + slot.booking.vehicleNo + ' · ' + slot.booking.ownerName : 'Available')">
+            <span class="no mono">#{{ slot.no }}</span>
+            @if (slot.ticket) {
+              <strong class="mono">{{ slot.ticket.vehicleNo }}</strong>
+              <small class="muted">{{ slot.ticket.ownerName }}</small>
+              <small class="muted">In {{ slot.ticket.entryMs | date:'h:mm a' }}</small>
+            } @else if (slot.booking) {
+              <strong class="mono">{{ slot.booking.vehicleNo }}</strong>
+              <small class="muted">{{ slot.booking.ownerName }}</small>
+              <small class="res-lbl">Reserved · exp {{ slot.booking.expiresAt | date:'h:mm a' }}</small>
+            } @else if (slot.no === g.nextSlot) {
+              <small class="next-lbl">Next free</small>
+            } @else {
+              <small class="muted">Free</small>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>

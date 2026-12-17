@@ -1,0 +1,128 @@
+<h1 class="page-title" style="margin-bottom: 18px;">Billing</h1>
+<div class="sums"><span>Collected<strong>{{ totals().paid | inr }}</strong></span><span>Pending<strong>{{
+      totals().pending | inr }}</strong></span><span>Failed<strong>{{ totals().failed | inr }}</strong></span></div>
+<div class="toolbar">
+  <mat-chip-listbox aria-label="Filter bills" [value]="filter()" (change)="setFilter($event.value ?? 'ALL')">
+    <mat-chip-option value="ALL">All</mat-chip-option><mat-chip-option value="REJECTED">Failed</mat-chip-option>
+    <mat-chip-option value="PENDING">Pending</mat-chip-option><mat-chip-option value="COMPLETED">Paid</mat-chip-option>
+  </mat-chip-listbox>
+  <div class="pager" aria-label="Rows per page">
+    <span>Show</span>
+    @for (sz of pageSizes; track sz) {
+    <button type="button" [class.active]="pageSize() === sz" (click)="setPageSize(sz)">{{ sz === 0 ? 'All' : sz
+      }}</button>
+    }
+    @if (pageSize() > 0 && totalPages() > 1) {
+    <button type="button" [disabled]="page() <= 1" (click)="page.set(page() - 1)">Prev</button>
+    <span>{{ page() }} / {{ totalPages() }}</span>
+    <button type="button" [disabled]="page() >= totalPages()" (click)="page.set(page() + 1)">Next</button>
+    }
+  </div>
+</div>
+<div class="table-wrap">
+  @if (rows().length) {
+  <table mat-table [dataSource]="rows()" multiTemplateDataRows>
+    <ng-container matColumnDef="vehicle">
+      <th mat-header-cell *matHeaderCellDef>Vehicle</th>
+      <td mat-cell *matCellDef="let b">
+        <div class="cell-vehicle"><mat-icon>{{ b.kind | kindIcon }}</mat-icon><span><strong class="mono">{{ b.vehicleNo
+              }}</strong><span class="muted">{{ b.ownerName }}</span></span></div>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="out">
+      <th mat-header-cell *matHeaderCellDef>Checked out</th>
+      <td mat-cell *matCellDef="let b">{{ b.exitMs | date: 'd MMM, h:mm a' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="dur">
+      <th mat-header-cell *matHeaderCellDef>Parked</th>
+      <td mat-cell *matCellDef="let b">{{ b.actualHours | dur }}</td>
+    </ng-container>
+    <ng-container matColumnDef="total">
+      <th mat-header-cell *matHeaderCellDef>Amount</th>
+      <td mat-cell *matCellDef="let b"><strong>{{ b.total | inr }}</strong></td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <td mat-cell *matCellDef="let b"><span class="status-chip"
+          [class]="'status-chip ' + b.status.toLowerCase()"><i></i>{{ b.status | statusLabel }}</span></td>
+    </ng-container>
+    <ng-container matColumnDef="act">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let b">
+        <button mat-icon-button (click)="toggle(b.id)" [attr.aria-expanded]="open() === b.id"
+          aria-label="Why this amount?"><mat-icon>{{ open() === b.id ? 'expand_less' : 'expand_more'
+            }}</mat-icon></button>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="expanded">
+      <td mat-cell *matCellDef="let b" [attr.colspan]="cols.length" style="padding:0">
+        <div class="reveal" [class.open]="open() === b.id">
+          <div class="expand-grid">
+            <div class="detail">
+              <div><span>Entered</span><span>{{ b.entryMs | date: 'd MMM, h:mm a' }}</span></div>
+              <div><span>Time parked</span><span>{{ b.actualHours | dur }}</span></div>
+              <div><span>Billed hours (minimum 1)</span><span>{{ b.billedHours.toFixed(2) }} h</span></div>
+              <div><span>{{ b.kind | kindLabel }} rate</span><span>{{ b.rate | inr }} / h</span></div>
+              <div><span>Parking charge</span><span>{{ b.base | inr }}</span></div>
+              <div><span>Overtime</span><span>{{ b.overtime | inr }}</span></div>
+              <div><span>Total</span><span>{{ b.total | inr }}</span></div>
+            </div>
+            <div class="pay-panel" [class.is-paid]="b.status === 'COMPLETED'">
+              @if (b.status !== 'COMPLETED') {
+                <div class="pay-head">
+                  <span class="pay-lbl">Amount due</span>
+                  <strong>{{ b.total | inr }}</strong>
+                </div>
+                <div class="pay-mid">
+                  <span class="pay-lbl">Payment mode</span>
+                  <mat-button-toggle-group
+                    [value]="payMode(b.id)"
+                    (change)="setPayMode(b.id, $event.value)"
+                    aria-label="Payment mode"
+                    hideSingleSelectionIndicator>
+                    <mat-button-toggle value="Cash"><mat-icon>payments</mat-icon> Cash</mat-button-toggle>
+                    <mat-button-toggle value="Digital"><mat-icon>qr_code_2</mat-icon> Digital</mat-button-toggle>
+                  </mat-button-toggle-group>
+                </div>
+                <button mat-flat-button type="button" class="recv-btn" [disabled]="payingId() === b.id" (click)="void markReceived(b)">
+                  @if (payingId() === b.id) { Saving… } @else { Received }
+                </button>
+              } @else {
+                <div class="pay-head paid-head">
+                  <span class="paid-title"><mat-icon>check_circle</mat-icon> Payment received</span>
+                  <strong>{{ b.total | inr }}</strong>
+                </div>
+                <div class="paid-rows">
+                  <div>
+                    <span>Mode</span>
+                    <strong class="mode-pill"><mat-icon>{{ paymentMode(b.txnId) === 'Cash' ? 'payments' : 'qr_code_2' }}</mat-icon>{{ paymentMode(b.txnId) }}</strong>
+                  </div>
+                  <div>
+                    <span>Payment status</span>
+                    <strong class="ok-txt"><i></i>Received</strong>
+                  </div>
+                  @if (b.paidMs) {
+                    <div>
+                      <span>Paid on</span>
+                      <strong>{{ b.paidMs | date: 'd MMM, h:mm a' }}</strong>
+                    </div>
+                  }
+                </div>
+                @if (b.txnId) {
+                  <div class="paid-foot">
+                    <span>Txn ID</span>
+                    <span class="mono">{{ b.txnId }}</span>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+        </div>
+      </td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="cols"></tr>
+    <tr mat-row *matRowDef="let r; columns: cols"></tr>
+    <tr mat-row *matRowDef="let r; columns: ['expanded']" class="expand-row"></tr>
+  </table>
+  } @else { <div class="empty">No bills match this filter.</div> }
+</div>

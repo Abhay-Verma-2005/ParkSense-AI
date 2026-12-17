@@ -1,0 +1,31 @@
+<div id="track">
+  <section class="stage" id="stage" aria-label="ParkSense introduction">
+    <h1 aria-label="Park with sense">
+      <div class="hl" id="l1" aria-hidden="true"><span>PARK WITH</span></div>
+      <div class="hl" id="l2" aria-hidden="true"><span>SENSE</span></div>
+    </h1>
+    <div id="rule"></div>
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <header class="top">
+      <app-logo />
+      <nav class="acts">
+        <a class="pill" routerLink="/user/login"><i></i>USER LOGIN</a>
+        <button class="pill" type="button" [matMenuTriggerFor]="menu" aria-label="Menu">MENU<b></b></button>
+        <mat-menu #menu="matMenu" xPosition="before">
+          <a mat-menu-item routerLink="/user/signup">Get started as a customer</a>
+          <a mat-menu-item routerLink="/user/login">User login</a>
+          <a mat-menu-item routerLink="/agency/signup">Register your agency</a>
+          <a mat-menu-item routerLink="/agency/login">Agency login</a>
+        </mat-menu>
+      </nav>
+    </header>
+    <footer class="bot">
+      <p id="sub">Manage your vehicles and check parking bills in one place.</p>
+      <div class="user-actions" id="acts">
+        <a class="user-cta primary" routerLink="/user/signup">GET STARTED <span aria-hidden="true">→</span></a>
+        <a class="user-cta" routerLink="/user/login">USER LOGIN</a>
+      </div>
+    </footer>
+    <div id="name"></div>
+  </section>
+</div>

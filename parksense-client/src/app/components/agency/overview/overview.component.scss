@@ -1,0 +1,12 @@
+@use '../agency-pages';
+
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+@media (max-width: 900px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+.stat .v { font-size: clamp(30px, 3.4vw, 46px); letter-spacing: -.055em; line-height: 1; margin-top: 10px; }
+.stat .l { color: var(--mid); font-size: 13.5px; }
+.occ { display: grid; gap: 18px; }
+.occ .h { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-bottom: 8px; }
+.occ .h span:first-child { display: inline-flex; gap: 10px; align-items: center; } .occ mat-icon { color: var(--mid); }
+mat-progress-bar { --mat-progress-bar-active-indicator-color: #f4f1ea; --mat-progress-bar-track-color: rgba(244,241,234,.14); border-radius: 99px; }
+.top { list-style: none; margin: 0; padding: 0; } .top li { display: flex; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; } .top li:last-child { border: 0; }
+.quick { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
