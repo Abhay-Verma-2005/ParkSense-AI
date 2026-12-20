@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ParkSense.Infrastructure.Data;
 using ParkSense.Application.Dtos;
+using ParkSense.Application.Patterns;
 using ParkSense.Models.Entities;
 
 namespace ParkSense.Application.Services;
@@ -13,7 +14,7 @@ public interface IVehicleService
     Task<List<TicketDto>> HistoryAsync(int limit, CancellationToken ct);
 }
 
-public sealed class VehicleService(AppDbContext db, ICurrentUser user, TimeProvider time) : IVehicleService
+public sealed class VehicleService(AppDbContext db, ICurrentUser user, TimeProvider time, IVehicleFactory vehicleFactory) : IVehicleService
 {
     public async Task<TicketDto> EntryAsync(EntryRequest r, CancellationToken ct)
     {
@@ -42,7 +43,7 @@ public sealed class VehicleService(AppDbContext db, ICurrentUser user, TimeProvi
             var slot = booking?.SlotNo ?? FindFreeSlot(cfg.Slots, occupied)
                 ?? throw AppException.Conflict($"No free {r.Kind} slots.");
 
-            var ticket = new Ticket { AgencyId = agencyId, OwnerName = r.OwnerName.Trim(), VehicleNo = vehicleNo, Kind = r.Kind, SlotNo = slot, EntryAt = now };
+            var ticket = vehicleFactory.CreateTicket(agencyId, r.OwnerName, vehicleNo, r.Kind, slot, now);
             db.Tickets.Add(ticket);
             if (booking is not null) booking.BookingStatus = "Arrived";
             db.AddAudit(now, agencyId, agencyId, Roles.Agency, "vehicle.entry", "vehicle", vehicleNo);
@@ -73,13 +74,12 @@ public sealed class VehicleService(AppDbContext db, ICurrentUser user, TimeProvi
         var actual = BillingCalculator.HoursBetween(ticket.EntryAt, now);
         var b = BillingCalculator.Calculate(actual, cfg.Rate, agency.OvertimeLimitHrs, agency.OvertimeCharge);
 
-        var bill = new Bill
-        {
-            Id = $"BILL-{ticket.Id}", AgencyId = agencyId, TicketId = ticket.Id, OwnerName = ticket.OwnerName,
-            VehicleNo = ticket.VehicleNo, Kind = ticket.Kind, EntryAt = ticket.EntryAt, ExitAt = now,
-            ActualHours = b.ActualHours, BilledHours = b.BilledHours, Rate = b.Rate, BaseAmount = b.BaseAmount,
-            OvertimeHours = b.OvertimeHours, OvertimeAmount = b.OvertimeAmount, TotalAmount = b.Total, CreatedAt = now
-        };
+        var bill = new BillBuilder()
+            .ForTicket(ticket)
+            .WithTiming(ticket.EntryAt, now)
+            .WithCalculation(b)
+            .CreatedAt(now)
+            .Build();
         db.Bills.Add(bill);
         db.AddAudit(now, agencyId, agencyId, Roles.Agency, "vehicle.exit", "bill", bill.Id);
         try { await db.SaveChangesAsync(ct); }

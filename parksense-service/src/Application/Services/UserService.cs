@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ParkSense.Infrastructure.Data;
 using ParkSense.Application.Dtos;
+using ParkSense.Application.Patterns;
 using ParkSense.Models.Entities;
 using ParkSense.Models.Enums;
 
@@ -17,7 +18,7 @@ public interface IUserService
     Task<BillDto> PayBillAsync(string billId, CancellationToken ct);
 }
 
-public sealed class UserService(AppDbContext db, ICurrentUser user, TimeProvider time, IPasswordHasher hasher, IUuidGenerator uuidGenerator) : IUserService
+public sealed class UserService(AppDbContext db, ICurrentUser user, TimeProvider time, IPasswordHasher hasher, IVehicleFactory vehicleFactory) : IUserService
 {
     public async Task<DriverDto> GetMeAsync(CancellationToken ct)
     {
@@ -52,7 +53,7 @@ public sealed class UserService(AppDbContext db, ICurrentUser user, TimeProvider
         var no = VehicleNumber.Normalize(r.VehicleNo);
         if (await db.DriverVehicles.AnyAsync(v => v.VehicleNo == no, ct)) throw AppException.Conflict("This vehicle is already registered.");
 
-        db.DriverVehicles.Add(new DriverVehicle { Id = uuidGenerator.NewId(), VehicleNo = no, Kind = r.Kind, DriverId = id });
+        db.DriverVehicles.Add(vehicleFactory.CreateDriverVehicle(id, no, r.Kind));
         db.AddAudit(time.GetUtcNow(), null, id, Roles.Driver, "vehicle.registered", "vehicle", no);
         try { await db.SaveChangesAsync(ct); }
         catch (Exception e) when (db.IsUniqueViolation(e)) { throw AppException.Conflict("This vehicle is already registered."); }

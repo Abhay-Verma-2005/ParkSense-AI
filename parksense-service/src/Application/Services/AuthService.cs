@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ParkSense.Infrastructure.Data;
 using ParkSense.Application.Dtos;
+using ParkSense.Application.Patterns;
 using ParkSense.Models.Entities;
 using ParkSense.Models.Enums;
 
@@ -14,7 +15,7 @@ public interface IAuthService
     Task<AuthResponse> LoginUserAsync(LoginRequest r, CancellationToken ct);
 }
 
-public sealed class AuthService(AppDbContext db, IPasswordHasher hasher, ITokenService tokens, TimeProvider time, IUuidGenerator uuidGenerator) : IAuthService
+public sealed class AuthService(AppDbContext db, IPasswordHasher hasher, ITokenService tokens, TimeProvider time, IVehicleFactory vehicleFactory, AgencyDefaultsSingleton defaults) : IAuthService
 {
     public async Task<AuthResponse> SignupAgencyAsync(AgencySignupRequest r, CancellationToken ct)
     {
@@ -28,9 +29,8 @@ public sealed class AuthService(AppDbContext db, IPasswordHasher hasher, ITokenS
         {
             Id = id, Name = r.Name.Trim(), OwnerName = r.OwnerName.Trim(), Phone = r.Phone.Trim(), City = r.City.Trim(), Address = r.Address.Trim(),
             Latitude = r.Latitude, Longitude = r.Longitude, PasswordHash = hasher.Hash(r.Password), CreatedAt = now,
-            OvertimeLimitHrs = Defaults.OvertimeLimitHrs, OvertimeCharge = Defaults.OvertimeCharge,
-            VehicleConfigs = slots.Select(kv => new AgencyVehicleConfig
-                { AgencyId = id, Kind = kv.Key, Slots = kv.Value, Rate = Defaults.RateFor(kv.Key) }).ToList()
+            OvertimeLimitHrs = defaults.OvertimeLimitHrs, OvertimeCharge = defaults.OvertimeCharge,
+            VehicleConfigs = slots.Select(kv => vehicleFactory.CreateAgencyVehicleConfig(id, kv.Key, kv.Value, defaults.RateFor(kv.Key))).ToList()
         };
         db.Agencies.Add(agency);
         db.AddAudit(now, id, id, Roles.Agency, "agency.registered", "agency", id);
@@ -64,7 +64,7 @@ public sealed class AuthService(AppDbContext db, IPasswordHasher hasher, ITokenS
             DrivingLicenseNo = r.DrivingLicenseNo.Trim().ToUpperInvariant(), CreatedAt = now,
             PasswordHash = hasher.Hash(r.Password)
         };
-        if (vehicleNo is not null) driver.Vehicles.Add(new DriverVehicle { Id = uuidGenerator.NewId(), VehicleNo = vehicleNo, DriverId = id });
+        if (vehicleNo is not null) driver.Vehicles.Add(vehicleFactory.CreateDriverVehicle(id, vehicleNo));
         db.Drivers.Add(driver);
         db.AddAudit(now, null, id, Roles.Driver, "user.registered", "driver", id);
         try { await db.SaveChangesAsync(ct); }
