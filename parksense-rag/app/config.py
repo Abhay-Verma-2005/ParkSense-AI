@@ -1,5 +1,4 @@
 from functools import lru_cache
-from typing import Literal
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -18,23 +17,13 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:4200"
 
     gemini_api_key: str = ""
-    llm_provider: Literal["gemini", "anthropic", "openai"] = "gemini"
-    llm_api_key: str = ""
     llm_model: str = "gemini-3.5-flash-lite"
-    llm_base_url: str = ""
-    llm_max_tokens: int = 700
-
-    embedding_provider: Literal["gemini", "openai", "local"] = "gemini"
-    embedding_api_key: str = ""
-    embedding_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
     embedding_model: str = "gemini-embedding-001"
     embedding_dim: int = 1536
 
     chunk_target_chars: int = 1100
     chunk_max_chars: int = 1500
     candidate_k: int = 20
-    retrieval_top_k: int = 6
-
     max_upload_mb: int = 5
     ask_rate_per_min: int = 20
     ingest_rate_per_min: int = 10

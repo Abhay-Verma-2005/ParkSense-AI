@@ -1,14 +1,13 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import db
 from app.config import get_settings
-from app.errors import ServiceError
 from app.routers import documents
 
 log = logging.getLogger("parksense.rag")
@@ -31,9 +30,9 @@ def _problem(status: int, title: str) -> JSONResponse:
     return JSONResponse({"status": status, "title": title}, status_code=status, media_type="application/problem+json")
 
 
-@app.exception_handler(ServiceError)
-async def _service_error(_: Request, e: ServiceError) -> JSONResponse:
-    return _problem(e.status, e.message)
+@app.exception_handler(HTTPException)
+async def _http_error(_: Request, e: HTTPException) -> JSONResponse:
+    return _problem(e.status_code, str(e.detail))
 
 
 @app.exception_handler(RequestValidationError)
